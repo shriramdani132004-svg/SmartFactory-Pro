@@ -1,0 +1,10 @@
+export const stages=['Receiving','Washing','Sorting','Pulping','Blending','Pasteurization','Cooling','Filling','Packaging','Dispatch'];
+export const statuses=['running','idle','maintenance','fault'];
+export const colors={running:'#43e0ad',idle:'#637a95',maintenance:'#ffc46a',fault:'#ff7185'};
+export function createMachines(){return Array.from({length:500},(_,i)=>{const line=Math.floor(i/50)+1,index=i%50,stage=stages[Math.floor(index/5)];return {id:'M-'+String(i+1).padStart(3,'0'),line,stage,status:i%31===0?'fault':i%13===0?'maintenance':i%9===0?'idle':'running',temp:32+(i*7%29),speed:76+(i*3%24),cycles:1200+i*17}})}
+export function counts(machines){return Object.fromEntries(statuses.map(s=>[s,machines.filter(m=>m.status===s).length]))}
+export function lineStats(machines,line){const ms=machines.filter(m=>m.line===line),c=counts(ms);return {line,...c,efficiency:Math.round(c.running/ms.length*100),total:ms.length}}
+export function validateOrder(order,inventory,machines){const qty=Number(order.qty);if(!Number.isInteger(qty)||qty<1||qty>30000)return 'Quantity must be 1–30,000 units.';if(!Number.isInteger(Number(order.line))||order.line<1||order.line>10)return 'Choose a valid production line.';if(inventory.pulp<qty*.2||inventory.bottles<qty||inventory.caps<qty||inventory.labels<qty)return 'Insufficient raw material or packaging stock.';if(lineStats(machines,Number(order.line)).running<35)return 'Line has insufficient running machines.';return null}
+export function orderRequirements(qty){return {pulp:Math.ceil(qty*.2),bottles:qty,caps:qty,labels:qty}}
+export function allocate(order,inventory,machines){const error=validateOrder(order,inventory,machines);if(error)throw new Error(error);const req=orderRequirements(Number(order.qty));return Object.fromEntries(Object.entries(inventory).map(([k,v])=>[k,v-req[k]]))}
+export function advanceOrders(orders){return orders.map(o=>o.status==='running'?{...o,progress:Math.min(100,o.progress+1),status:o.progress>=99?'completed':'running'}:o)}
