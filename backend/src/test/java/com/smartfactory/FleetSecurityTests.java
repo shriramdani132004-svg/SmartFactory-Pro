@@ -1,0 +1,29 @@
+package com.smartfactory;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class FleetSecurityTests {
+    @Autowired MockMvc mvc;
+    @Test void fleetRequiresAuthentication() throws Exception {
+        mvc.perform(get("/api/fleet")).andExpect(status().isUnauthorized());
+    }
+    @Test @WithMockUser(roles="ADMIN")
+    void fleetReturnsArrayForAuthenticatedOperator() throws Exception {
+        mvc.perform(get("/api/fleet")).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
+    }
+    @Test void eventStreamRequiresAuthentication() throws Exception {
+        mvc.perform(get("/api/production-phases/events/1")).andExpect(status().isUnauthorized());
+    }
+}
